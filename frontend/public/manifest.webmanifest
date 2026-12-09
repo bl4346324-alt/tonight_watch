@@ -1,0 +1,22 @@
+{
+  "name": "今晚看点啥 —— 私人书影音防囤积选择器",
+  "short_name": "今晚看点啥",
+  "description": "按当下精力与时长，强制三选一终结选择困难症",
+  "start_url": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#18181b",
+  "theme_color": "#18181b",
+  "icons": [
+    {
+      "src": "/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

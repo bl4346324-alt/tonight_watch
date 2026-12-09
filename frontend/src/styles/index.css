@@ -1,0 +1,7 @@
+/**
+ * 模块职责：全局样式与 Tailwind CSS 入口文件。
+ *
+ * TODO:
+ * - 引入 `@import "tailwindcss";`
+ * - 配置手机端底部安全区域边距 (`env(safe-area-inset-bottom)`) 与防点击高亮基础样式
+ */
