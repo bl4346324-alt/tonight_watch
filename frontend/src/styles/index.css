@@ -1,7 +1,24 @@
 /**
- * 模块职责：全局样式与 Tailwind CSS 入口文件。
+ * 模块职责：全局样式与 Tailwind CSS v4 入口文件。
  *
- * TODO:
- * - 引入 `@import "tailwindcss";`
- * - 配置手机端底部安全区域边距 (`env(safe-area-inset-bottom)`) 与防点击高亮基础样式
+ * - 引入 Tailwind CSS
+ * - 配置手机端底部安全区域边距与触控高亮体验
  */
+@import "tailwindcss";
+
+@layer base {
+  html,
+  body {
+    -webkit-tap-highlight-color: transparent;
+    background-color: #09090b;
+    color: #fafafa;
+    font-family:
+      -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB",
+      "Microsoft YaHei", sans-serif;
+  }
+
+  body {
+    min-height: 100dvh;
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+}
