@@ -101,6 +101,16 @@ class MediaItem(SQLModel, table=True):
         max_length=2048,
         description="可选直达链接（豆瓣、B 站、小宇宙或播放页）",
     )
+    platform: str | None = Field(
+        default=None,
+        max_length=64,
+        description="平台标识，如 bilibili / xiaoyuzhou / douban / youtube / iqiyi / youku / tencent / netease / apple_podcasts / other",
+    )
+    play_url: str | None = Field(
+        default=None,
+        max_length=2048,
+        description="播放页 / 深链 URL，用于原生 Intent 跳转平台 App",
+    )
     energy_level: EnergyLevel = Field(
         sa_type=_str_enum_type(EnergyLevel),
         description="精力消耗标签",

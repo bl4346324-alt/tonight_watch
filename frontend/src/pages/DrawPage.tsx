@@ -12,6 +12,7 @@ import { CandidateCards } from '../components/draw/CandidateCards';
 import { StaleCleanupPrompt } from '../components/draw/StaleCleanupPrompt';
 import { StateSelector } from '../components/draw/StateSelector';
 import { useDrawSession } from '../hooks/useDrawSession';
+import { openMedia } from '../native/platformLauncher';
 import { MEDIA_TYPE_LABELS } from '../types/media';
 
 export function DrawPage() {
@@ -42,6 +43,8 @@ export function DrawPage() {
   } = useDrawSession();
 
   const latestWatching = watchingItems[0] ?? null;
+  const watchingTarget = latestWatching?.play_url?.trim() || latestWatching?.source_url?.trim() || '';
+  const pickedTarget = pickedItem?.play_url?.trim() || pickedItem?.source_url?.trim() || '';
 
   return (
     <div className="space-y-4">
@@ -89,6 +92,22 @@ export function DrawPage() {
               </Link>
             </div>
           </div>
+
+          <button
+            type="button"
+            onClick={() => {
+              if (!latestWatching) return;
+              void openMedia({
+                platform: latestWatching.platform,
+                playUrl: latestWatching.play_url,
+                fallbackUrl: latestWatching.source_url,
+              });
+            }}
+            disabled={!watchingTarget}
+            className="mt-3 w-full rounded-xl bg-emerald-400 px-3 py-2 text-xs font-semibold text-zinc-950 transition hover:bg-emerald-300 disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            {watchingTarget ? '开始观看' : '未填播放链接'}
+          </button>
         </section>
       )}
 
@@ -136,6 +155,20 @@ export function DrawPage() {
                 直达观看 / 收听 ↗
               </a>
             )}
+            <button
+              type="button"
+              onClick={() => {
+                void openMedia({
+                  platform: pickedItem.platform,
+                  playUrl: pickedItem.play_url,
+                  fallbackUrl: pickedItem.source_url,
+                });
+              }}
+              disabled={!pickedTarget}
+              className="rounded-xl border border-amber-400/50 bg-amber-400/10 px-3.5 py-2 text-xs font-semibold text-amber-200 transition hover:bg-amber-400/20 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              {pickedTarget ? '开始观看' : '未填播放链接'}
+            </button>
             <Link
               to="/library"
               className="rounded-xl border border-amber-300/40 px-3.5 py-2 text-xs font-medium text-amber-100 transition hover:bg-amber-400/15"

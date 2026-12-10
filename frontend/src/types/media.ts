@@ -69,11 +69,34 @@ export const WATCH_STATUS_LABELS: Record<WatchStatus, string> = {
   dropped: '已弃坑',
 };
 
+/** 平台标识 -> 中文展示名（未知平台用 other 兜底）。 */
+export const PLATFORM_LABELS: Record<string, string> = {
+  bilibili: '哔哩哔哩',
+  xiaoyuzhou: '小宇宙',
+  douban: '豆瓣',
+  youtube: 'YouTube',
+  iqiyi: '爱奇艺',
+  youku: '优酷',
+  tencent: '腾讯视频',
+  netease: '网易云音乐',
+  apple_podcasts: 'Apple 播客',
+  other: '其他平台',
+};
+
+export function platformLabel(platform: string | null | undefined): string | null {
+  if (!platform) {
+    return null;
+  }
+  return PLATFORM_LABELS[platform] ?? platform;
+}
+
 export interface MediaItem {
   id: string;
   title: string;
   media_type: MediaType;
   source_url: string | null;
+  platform: string | null;
+  play_url: string | null;
   energy_level: EnergyLevel;
   duration_tier: DurationTier;
   status: WatchStatus;
@@ -89,6 +112,8 @@ export interface MediaItemCreate {
   energy_level: EnergyLevel;
   duration_tier: DurationTier;
   source_url?: string | null;
+  platform?: string | null;
+  play_url?: string | null;
   force?: boolean;
 }
 
@@ -96,6 +121,8 @@ export interface MediaItemUpdate {
   title?: string;
   media_type?: MediaType;
   source_url?: string | null;
+  platform?: string | null;
+  play_url?: string | null;
   energy_level?: EnergyLevel;
   duration_tier?: DurationTier;
   progress?: string | null;

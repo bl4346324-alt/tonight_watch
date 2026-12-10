@@ -36,6 +36,8 @@ class MediaItemRead(BaseModel):
     title: str
     media_type: MediaType
     source_url: str | None = None
+    platform: str | None = None
+    play_url: str | None = None
     energy_level: EnergyLevel
     duration_tier: DurationTier
     status: WatchStatus
@@ -57,6 +59,8 @@ class MediaItemCreate(BaseModel):
     energy_level: EnergyLevel = Field(..., description="精力消耗标签")
     duration_tier: DurationTier = Field(..., description="空闲时长标签")
     source_url: str | None = Field(default=None, max_length=2048, description="可选直达链接")
+    platform: str | None = Field(default=None, max_length=64, description="可选平台标识")
+    play_url: str | None = Field(default=None, max_length=2048, description="可选播放页 / 深链 URL")
     force: bool = Field(
         default=False,
         description="查重命中已存在/已弃坑条目时，用户确认『还是想再看 / 强制添加』标记",
@@ -70,7 +74,7 @@ class MediaItemCreate(BaseModel):
             raise ValueError("作品标题不能为空白字符串")
         return cleaned
 
-    @field_validator("source_url")
+    @field_validator("source_url", "platform", "play_url")
     @classmethod
     def normalize_source_url(cls, value: str | None) -> str | None:
         return _strip_or_none(value)
@@ -82,6 +86,8 @@ class MediaItemUpdate(BaseModel):
     title: str | None = Field(default=None, min_length=1, max_length=255)
     media_type: MediaType | None = None
     source_url: str | None = Field(default=None, max_length=2048)
+    platform: str | None = Field(default=None, max_length=64)
+    play_url: str | None = Field(default=None, max_length=2048)
     energy_level: EnergyLevel | None = None
     duration_tier: DurationTier | None = None
     progress: str | None = Field(default=None, max_length=255)
@@ -97,7 +103,7 @@ class MediaItemUpdate(BaseModel):
             raise ValueError("作品标题不能为空白字符串")
         return cleaned
 
-    @field_validator("source_url", "progress", "review_note")
+    @field_validator("source_url", "platform", "play_url", "progress", "review_note")
     @classmethod
     def normalize_optional_text(cls, value: str | None) -> str | None:
         return _strip_or_none(value)

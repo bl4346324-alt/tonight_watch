@@ -133,6 +133,8 @@ def create_item(session: Session, payload: MediaItemCreate) -> MediaItemRead:
         title=payload.title,
         media_type=payload.media_type,
         source_url=payload.source_url,
+        platform=payload.platform,
+        play_url=payload.play_url,
         energy_level=payload.energy_level,
         duration_tier=payload.duration_tier,
         status=WatchStatus.BACKLOG,

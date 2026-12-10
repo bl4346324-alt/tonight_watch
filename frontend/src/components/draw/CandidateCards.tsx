@@ -10,10 +10,12 @@
  */
 
 import { Link } from 'react-router-dom';
+import { openMedia } from '../../native/platformLauncher';
 import {
   DURATION_TIER_LABELS,
   ENERGY_LEVEL_LABELS,
   MEDIA_TYPE_LABELS,
+  platformLabel,
   type MediaItem,
 } from '../../types/media';
 
@@ -119,6 +121,7 @@ export function CandidateCards({
           <div className="space-y-3">
             {candidates.map((item, index) => {
               const isPicking = pickingId === item.id;
+              const playTarget = item.play_url?.trim() || item.source_url?.trim() || '';
               return (
                 <article
                   key={item.id}
@@ -136,6 +139,11 @@ export function CandidateCards({
                         <span className="inline-flex items-center rounded-md bg-zinc-800/70 px-2 py-0.5 text-[11px] text-zinc-400">
                           {DURATION_TIER_LABELS[item.duration_tier]}
                         </span>
+                        {platformLabel(item.platform) && (
+                          <span className="inline-flex items-center rounded-md bg-amber-400/15 px-2 py-0.5 text-[11px] text-amber-200">
+                            {platformLabel(item.platform)}
+                          </span>
+                        )}
                         {item.skip_count > 0 && (
                           <span className="inline-flex items-center rounded-md bg-zinc-800/50 px-2 py-0.5 text-[11px] text-zinc-500">
                             跳过 {item.skip_count} 次
@@ -168,6 +176,20 @@ export function CandidateCards({
                       className="w-full rounded-xl bg-zinc-100 px-3.5 py-2.5 text-sm font-semibold text-zinc-950 transition hover:bg-white active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60"
                     >
                       {isPicking ? '正在标记为在看…' : '今晚就看它'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        void openMedia({
+                          platform: item.platform,
+                          playUrl: item.play_url,
+                          fallbackUrl: item.source_url,
+                        });
+                      }}
+                      disabled={!playTarget || loading}
+                      className="mt-2 w-full rounded-xl border border-amber-400/40 bg-amber-400/10 px-3.5 py-2.5 text-sm font-semibold text-amber-200 transition hover:bg-amber-400/20 disabled:cursor-not-allowed disabled:opacity-50"
+                    >
+                      {playTarget ? '开始观看' : '未填播放链接'}
                     </button>
                   </div>
                 </article>

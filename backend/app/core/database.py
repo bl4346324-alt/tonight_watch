@@ -14,7 +14,7 @@ from collections.abc import Generator
 from pathlib import Path
 from typing import Any
 
-from sqlalchemy import Engine, event
+from sqlalchemy import Engine, event, text
 from sqlalchemy.pool import StaticPool
 from sqlmodel import Session, SQLModel, create_engine
 
@@ -72,15 +72,32 @@ def create_db_engine(database_url: str | None = None) -> Engine:
 engine: Engine = create_db_engine()
 
 
+def _migrate_media_items_columns(active_engine: Engine) -> None:
+    """对既有 SQLite `media_items` 表执行幂等列补齐（仅 ADD COLUMN，不删改既有数据）。"""
+    if active_engine.dialect.name != "sqlite":
+        return
+
+    with active_engine.begin() as conn:
+        rows = conn.execute(text("PRAGMA table_info(media_items)")).fetchall()
+        if not rows:
+            return
+        existing_columns = {row[1] for row in rows}
+        if "platform" not in existing_columns:
+            conn.execute(text("ALTER TABLE media_items ADD COLUMN platform VARCHAR(64)"))
+        if "play_url" not in existing_columns:
+            conn.execute(text("ALTER TABLE media_items ADD COLUMN play_url VARCHAR(2048)"))
+
+
 def init_db(target_engine: Engine | None = None) -> None:
     """
-    初始化数据库表结构与索引（幂等 `CREATE IF NOT EXISTS`，绝不覆盖既有数据）。
+    初始化数据库表结构与索引（幂等 `CREATE IF NOT EXISTS` + 平滑补列，绝不覆盖既有数据）。
     """
     # 确保模型元数据在建表前已注册到 SQLModel.metadata
     import app.models.media_item as _media_item_model  # noqa: F401
 
     active_engine = target_engine or engine
     SQLModel.metadata.create_all(active_engine)
+    _migrate_media_items_columns(active_engine)
 
 
 def get_session() -> Generator[Session, None, None]:

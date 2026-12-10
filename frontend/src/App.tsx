@@ -18,6 +18,7 @@ import {
   Routes,
 } from 'react-router-dom';
 import { DrawPage } from './pages/DrawPage';
+import { SettingsPage } from './pages/SettingsPage';
 
 interface RoutePlaceholderProps {
   title: string;
@@ -105,15 +106,7 @@ export function App() {
                 />
               }
             />
-            <Route
-              path="/settings"
-              element={
-                <RoutePlaceholder
-                  title="备份与设置（路由骨架）"
-                  subtitle="JSON / Markdown 导入导出备份与 PWA 添加主屏幕指引保持骨架。"
-                />
-              }
-            />
+            <Route path="/settings" element={<SettingsPage />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </main>

@@ -1,12 +1,22 @@
 /**
  * 模块职责：统一 HTTP 请求客户端封装。
  *
- * - 读取环境变量 `VITE_API_BASE_URL`（默认 `/api/v1`），仅认后端 SQLite 单一数据源（决策 8）
+ * - Web 浏览器态：沿用 `VITE_API_BASE_URL`（默认 `/api/v1`）与现有代理行为
+ * - 原生 Capacitor 态：按请求动态读取 localStorage 中配置的局域网后端地址并拼 `/api/v1`
  * - 封装 `fetch` 的 JSON 序列化、204 空响应处理与轻量错误提取
  */
 
+import { Capacitor } from '@capacitor/core';
+
 const rawBaseUrl = import.meta.env.VITE_API_BASE_URL as string | undefined;
 export const API_BASE_URL = (rawBaseUrl?.trim() || '/api/v1').replace(/\/+$/, '');
+
+/** 设置页与请求层共用的 localStorage 键。 */
+export const BACKEND_URL_STORAGE_KEY = 'tonight_watch.backend_url';
+export const MISSING_BACKEND_URL_MESSAGE =
+  '尚未配置后端地址，请到「设置」页填写局域网后端地址（例如 http://192.168.1.10:8000）后重试。';
+export const INVALID_BACKEND_URL_MESSAGE =
+  '后端地址格式无效，请到「设置」页填写以 http:// 或 https:// 开头的完整地址（例如 http://192.168.1.10:8000）。';
 
 export class ApiError extends Error {
   readonly status: number;
@@ -18,6 +28,56 @@ export class ApiError extends Error {
     this.status = status;
     this.detail = detail;
   }
+}
+
+/** 校验并规范化用户输入的后端地址；非法返回 null。 */
+export function normalizeBackendUrl(raw: string | null | undefined): string | null {
+  const value = raw?.trim() ?? '';
+  if (!value) {
+    return null;
+  }
+  try {
+    const parsed = new URL(value);
+    if ((parsed.protocol !== 'http:' && parsed.protocol !== 'https:') || !parsed.hostname) {
+      return null;
+    }
+  } catch {
+    return null;
+  }
+  return value.replace(/\/+$/, '');
+}
+
+/** 读取已保存的后端地址原值（可能格式非法，交由调用方提示）。 */
+export function getStoredBackendUrl(): string {
+  try {
+    return localStorage.getItem(BACKEND_URL_STORAGE_KEY)?.trim() ?? '';
+  } catch {
+    return '';
+  }
+}
+
+export function setStoredBackendUrl(value: string): void {
+  localStorage.setItem(BACKEND_URL_STORAGE_KEY, value.trim().replace(/\/+$/, ''));
+}
+
+export function clearStoredBackendUrl(): void {
+  localStorage.removeItem(BACKEND_URL_STORAGE_KEY);
+}
+
+/** 每次请求动态解析：Web 保持原行为；原生读 localStorage 配置并拼 /api/v1。 */
+export function resolveApiBaseUrl(): string {
+  if (!Capacitor.isNativePlatform()) {
+    return API_BASE_URL;
+  }
+  const raw = getStoredBackendUrl();
+  if (!raw) {
+    throw new ApiError(MISSING_BACKEND_URL_MESSAGE, 0);
+  }
+  const normalized = normalizeBackendUrl(raw);
+  if (!normalized) {
+    throw new ApiError(INVALID_BACKEND_URL_MESSAGE, 0);
+  }
+  return `${normalized}/api/v1`;
 }
 
 function extractErrorMessage(payload: unknown, fallbackStatus: number): string {
@@ -47,7 +107,7 @@ export async function apiRequest<T>(
   options: RequestInit = {},
 ): Promise<T> {
   const normalizedPath = path.startsWith('/') ? path : `/${path}`;
-  const url = `${API_BASE_URL}${normalizedPath}`;
+  const url = `${resolveApiBaseUrl()}${normalizedPath}`;
 
   const headers = new Headers(options.headers);
   if (options.body !== undefined && !headers.has('Content-Type')) {

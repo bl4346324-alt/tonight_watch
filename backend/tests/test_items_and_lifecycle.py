@@ -14,6 +14,7 @@
 
 from __future__ import annotations
 
+import sqlite3
 import time
 from collections.abc import Callable
 from typing import Any
@@ -27,6 +28,24 @@ from app.main import app
 
 def test_health_and_openapi_route_contract(client: TestClient) -> None:
     """核验 /health 响应以及 app.openapi()['paths'] 暴露完整 REST 契约，且不污染 backend/data/。"""
+    # 真实库污染防护：测试前后比对 backend/data/tonight_watch.db 的 mtime 与条目数。
+    # 真库可能已存在（用户真实数据），因此不假设其不存在，只断言测试未写入/未清空它。
+    local_db_file = BACKEND_DIR / "data" / "tonight_watch.db"
+
+    def _real_db_snapshot() -> tuple[int, int] | None:
+        if not local_db_file.exists():
+            return None
+        mtime_ns = local_db_file.stat().st_mtime_ns
+        # 只读方式打开，避免产生 WAL/SHM 或任何写入；不触碰用户真实数据。
+        conn = sqlite3.connect(f"file:{local_db_file}?mode=ro", uri=True)
+        try:
+            row_count = conn.execute("SELECT COUNT(*) FROM media_items").fetchone()[0]
+        finally:
+            conn.close()
+        return mtime_ns, int(row_count)
+
+    before = _real_db_snapshot()
+
     resp = client.get("/health")
     assert resp.status_code == 200
     assert resp.json() == {"status": "ok", "service": "tonight-watch-backend"}
@@ -47,9 +66,12 @@ def test_health_and_openapi_route_contract(client: TestClient) -> None:
     }
     assert expected_paths.issubset(paths)
 
-    # 确认内存库隔离生效，未在 backend/data/ 生成本地 SQLite 文件
-    local_db_file = BACKEND_DIR / "data" / "tonight_watch.db"
-    assert not local_db_file.exists(), "测试不应在 backend/data/ 下创建 tonight_watch.db"
+    # 确认内存库隔离生效：测试前后真实库的 mtime 与条目数均未变化。
+    after = _real_db_snapshot()
+    if before is None:
+        assert after is None, "测试不应在 backend/data/ 下创建 tonight_watch.db"
+    else:
+        assert after == before, "测试不得污染真实库（mtime 或 media_items 条目数发生变化）"
 
 
 def test_quick_add_podcast_and_all_six_media_types(client: TestClient) -> None:

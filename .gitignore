@@ -42,3 +42,13 @@ npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
 pnpm-debug.log*
+
+# Orca
+.orca/
+
+# Android / Capacitor
+frontend/android/app/build
+frontend/android/.gradle
+frontend/android/build
+frontend/android/local.properties
+*.apk
